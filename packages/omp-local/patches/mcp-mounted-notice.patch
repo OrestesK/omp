@@ -1,0 +1,369 @@
+diff --git a/packages/coding-agent/src/modes/rpc/wire/events.ts b/packages/coding-agent/src/modes/rpc/wire/events.ts
+index 9c70cdd62..a38cf2331 100644
+--- a/packages/coding-agent/src/modes/rpc/wire/events.ts
++++ b/packages/coding-agent/src/modes/rpc/wire/events.ts
+@@ -164,7 +164,14 @@ export const eventDefs = {
+ 	},
+ 	TodoAutoClearEvent: { type: "'todo_auto_clear'" },
+ 	IrcMessageEvent: { type: "'irc_message'", message: "CustomMessage" },
+-	NoticeEvent: { type: "'notice'", level: "NotifyType", message: "string", "source?": "string" },
++	MCPMountedNoticeTool: { id: "string", serverName: "string", toolName: "string" },
++	NoticeEvent: {
++		type: "'notice'",
++		level: "NotifyType",
++		message: "string",
++		"source?": "string",
++		"mcpMounted?": doc("MCPMountedNoticeTool[]", "Exact registered ownership of newly mounted MCP devices."),
++	},
+ 	ThinkingLevelChangedEvent: doc(
+ 		{
+ 			type: "'thinking_level_changed'",
+diff --git a/packages/coding-agent/src/modes/rpc/wire/rpc-wire.generated.ts b/packages/coding-agent/src/modes/rpc/wire/rpc-wire.generated.ts
+index 9be4c24f2..d2ae134dc 100644
+--- a/packages/coding-agent/src/modes/rpc/wire/rpc-wire.generated.ts
++++ b/packages/coding-agent/src/modes/rpc/wire/rpc-wire.generated.ts
+@@ -1033,11 +1033,19 @@ export interface IrcMessageEvent {
+ 	message: CustomMessage;
+ }
+ 
++export interface MCPMountedNoticeTool {
++	id: string;
++	serverName: string;
++	toolName: string;
++}
++
+ export interface NoticeEvent {
+ 	type: "notice";
+ 	level: NotifyType;
+ 	message: string;
+ 	source?: string;
++	/** Exact registered ownership of newly mounted MCP devices. */
++	mcpMounted?: MCPMountedNoticeTool[];
+ }
+ 
+ /** The effective thinking level changed. */
+diff --git a/packages/coding-agent/src/modes/rpc/wire/rpc-wire.schema.json b/packages/coding-agent/src/modes/rpc/wire/rpc-wire.schema.json
+index 19fb233ca..ac6c1b1ae 100644
+--- a/packages/coding-agent/src/modes/rpc/wire/rpc-wire.schema.json
++++ b/packages/coding-agent/src/modes/rpc/wire/rpc-wire.schema.json
+@@ -4340,6 +4340,25 @@
+ 				"message"
+ 			]
+ 		},
++		"MCPMountedNoticeTool": {
++			"type": "object",
++			"properties": {
++				"id": {
++					"type": "string"
++				},
++				"serverName": {
++					"type": "string"
++				},
++				"toolName": {
++					"type": "string"
++				}
++			},
++			"required": [
++				"id",
++				"serverName",
++				"toolName"
++			]
++		},
+ 		"NoticeEvent": {
+ 			"type": "object",
+ 			"properties": {
+@@ -4354,6 +4373,13 @@
+ 				},
+ 				"source": {
+ 					"type": "string"
++				},
++				"mcpMounted": {
++					"type": "array",
++					"items": {
++						"$ref": "#/$defs/MCPMountedNoticeTool"
++					},
++					"description": "Exact registered ownership of newly mounted MCP devices."
+ 				}
+ 			},
+ 			"required": [
+diff --git a/packages/coding-agent/src/session/agent-session-events.ts b/packages/coding-agent/src/session/agent-session-events.ts
+index 6aec858e0..d8b2b4b2e 100644
+--- a/packages/coding-agent/src/session/agent-session-events.ts
++++ b/packages/coding-agent/src/session/agent-session-events.ts
+@@ -10,6 +10,13 @@ import type { TodoItem } from "@oh-my-pi/pi-tui/tools/todo";
+ import type { CustomMessage } from "./messages";
+ import type { CacheWarmingRefreshEnd, CacheWarmingRefreshStart } from "./cache-warmer";
+ 
++/** One newly mounted MCP device, with its canonical ID and exact registered ownership. */
++export interface MCPMountedNoticeTool {
++	id: string;
++	serverName: string;
++	toolName: string;
++}
++
+ /**
+  * Session-specific events that extend the core AgentEvent.
+  *
+@@ -101,7 +108,13 @@ export type AgentSessionEvent =
+ 	| { type: "todo_reminder"; todos: TodoItem[]; attempt: number; maxAttempts: number }
+ 	| { type: "todo_auto_clear" }
+ 	| { type: "irc_message"; message: CustomMessage }
+-	| { type: "notice"; level: "info" | "warning" | "error"; message: string; source?: string }
++	| {
++			type: "notice";
++			level: "info" | "warning" | "error";
++			message: string;
++			source?: string;
++			mcpMounted?: MCPMountedNoticeTool[];
++	  }
+ 	| {
+ 			type: "thinking_level_changed";
+ 			thinkingLevel: ThinkingLevel | undefined;
+diff --git a/packages/coding-agent/src/session/agent-session.ts b/packages/coding-agent/src/session/agent-session.ts
+index 09ac3d5d1..8a91fda08 100644
+--- a/packages/coding-agent/src/session/agent-session.ts
++++ b/packages/coding-agent/src/session/agent-session.ts
+@@ -297,7 +297,12 @@ import {
+ import { generateSessionTitle, nerdGlyphsActive } from "../utils/title-generator";
+ import { buildNamedToolChoice, isToolChoiceActive } from "../utils/tool-choice";
+ import type { VibeModeState } from "../vibe/state";
+-import type { AgentSessionEvent, AgentSessionEventListener, WakeSources } from "./agent-session-events";
++import type {
++	AgentSessionEvent,
++	AgentSessionEventListener,
++	MCPMountedNoticeTool,
++	WakeSources,
++} from "./agent-session-events";
+ import { type AgentViewSession, isLocalAgentSession } from "./agent-session-handle";
+ import {
+ 	asyncJobSnapshot,
+@@ -2696,7 +2701,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+ 			clearInheritedProviderPromptCacheKey: () => this.#clearInheritedProviderPromptCacheKey(),
+ 			clearMemoryPromotionSnapshot: () => this.#memory.clearPromotionSnapshot(),
+ 			captureMemoryPromotionSnapshot: prompt => this.#memory.capturePromotionSnapshot(prompt),
+-			emitNotice: (level, message, source) => this.emitNotice(level, message, source),
++			emitNotice: (level, message, source, mcpMounted) => this.emitNotice(level, message, source, mcpMounted),
+ 			notifyCommandMetadataChanged: () => this.#notifyCommandMetadataChanged(),
+ 			localProtocolOptions: () => this.#localProtocolOptions(),
+ 			evalPreludes: () => this.getEvalPreludes(),
+@@ -4023,8 +4028,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+ 	 * for out-of-band conditions the user should see but the model shouldn't
+ 	 * react to (e.g. background queue flush failures).
+ 	 */
+-	emitNotice(level: "info" | "warning" | "error", message: string, source?: string): void {
+-		this.#emit({ type: "notice", level, message, source });
++	emitNotice(
++		level: "info" | "warning" | "error",
++		message: string,
++		source?: string,
++		mcpMounted?: MCPMountedNoticeTool[],
++	): void {
++		this.#emit({ type: "notice", level, message, source, ...(mcpMounted ? { mcpMounted } : {}) });
+ 	}
+ 
+ 	#recordToolExecutionStart(event: Extract<AgentEvent, { type: "tool_execution_start" }>): void {
+diff --git a/packages/coding-agent/src/session/session-tools.ts b/packages/coding-agent/src/session/session-tools.ts
+index c10efcd6e..8eec860e0 100644
+--- a/packages/coding-agent/src/session/session-tools.ts
++++ b/packages/coding-agent/src/session/session-tools.ts
+@@ -75,6 +75,7 @@ import { type BuildSystemPromptResult, toolReadsSkillUris } from "../system-prom
+ import { matchModelPattern } from "../utils/model-patterns";
+ import { resolveToolWireName } from "../utils/tool-wire-name";
+ 
++import type { MCPMountedNoticeTool } from "./agent-session-events";
+ import type { CustomMessage } from "./messages";
+ import { SESSION_AGENT_NOTICE_TYPE } from "./queued-messages";
+ import type { SessionEntry } from "./session-entries";
+@@ -147,7 +148,12 @@ export interface SessionToolsHost {
+ 	clearInheritedProviderPromptCacheKey(): void;
+ 	clearMemoryPromotionSnapshot(): void;
+ 	captureMemoryPromotionSnapshot(prompt: string[]): void;
+-	emitNotice(level: "info" | "warning" | "error", message: string, source?: string): void;
++	emitNotice(
++		level: "info" | "warning" | "error",
++		message: string,
++		source?: string,
++		mcpMounted?: MCPMountedNoticeTool[],
++	): void;
+ 	notifyCommandMetadataChanged(): void;
+ 	localProtocolOptions(): LocalProtocolOptions;
+ 	/** Live enabled eval preludes; candidates for the next base rebuild's advertised snapshot. */
+@@ -1647,7 +1653,7 @@ export class SessionTools {
+ 		}
+ 
+ 		try {
+-			this.#notifyXdevMountDelta(previousMounted);
++			this.#notifyXdevMountDelta(previousMounted, mountCandidates);
+ 			const currentTools = this.#host.agent.state.tools;
+ 			if (currentTools.length !== tools.length || currentTools.some((tool, index) => tool !== tools[index])) {
+ 				this.#host.agent.setTools(tools);
+@@ -1912,7 +1918,10 @@ export class SessionTools {
+ 	 * with the next prompt (docs + schema stay one `read xd://<tool>` away).
+ 	 * Full docs join the system prompt opportunistically on a rebuild.
+ 	 */
+-	#notifyXdevMountDelta(previousMounted: ReadonlySet<string>): void {
++	#notifyXdevMountDelta(
++		previousMounted: ReadonlySet<string>,
++		mountCandidates: readonly { name: string; tool: AgentTool }[],
++	): void {
+ 		const current = this.#xdev?.mountedNames;
+ 		if (!current) return;
+ 		const addedNames = [...current].filter(name => !previousMounted.has(name));
+@@ -1930,7 +1939,13 @@ export class SessionTools {
+ 		const parts: string[] = [];
+ 		if (addedNames.length > 0) parts.push(`mounted ${addedNames.join(", ")}`);
+ 		if (removedNames.length > 0) parts.push(`unmounted ${removedNames.join(", ")}`);
+-		this.#host.emitNotice("info", `xd://: ${parts.join("; ")}`, "xdev");
++		const added = new Set(addedNames);
++		const addedTools = mountCandidates.flatMap(({ name, tool }) => (added.has(name) ? [tool] : []));
++		const mcpMounted = Array.from(
++			collectMountedMCPToolRoutes(addedTools),
++			({ name, mcpServerName, mcpToolName }) => ({ id: name, serverName: mcpServerName, toolName: mcpToolName }),
++		);
++		this.#host.emitNotice("info", `xd://: ${parts.join("; ")}`, "xdev", mcpMounted.length ? mcpMounted : undefined);
+ 	}
+ 
+ 	/**
+diff --git a/sdk/go/omp-rpc/wire.go b/sdk/go/omp-rpc/wire.go
+index f0a815f52..fee2d516b 100644
+--- a/sdk/go/omp-rpc/wire.go
++++ b/sdk/go/omp-rpc/wire.go
+@@ -4487,10 +4487,35 @@ func (v IrcMessageEvent) MarshalJSON() ([]byte, error) {
+ 	return encodeObject(plain(v), `"type":"irc_message"`, nil)
+ }
+ 
++type MCPMountedNoticeTool struct {
++	ID         string `json:"id"`
++	ServerName string `json:"serverName"`
++	ToolName   string `json:"toolName"`
++}
++
++func (v *MCPMountedNoticeTool) UnmarshalJSON(data []byte) error {
++	return decodeWith(data, "MCPMountedNoticeTool", v.decodeFrom)
++}
++
++func (v *MCPMountedNoticeTool) decodeFrom(raw map[string]json.RawMessage) error {
++	var out MCPMountedNoticeTool
++	d := fieldDecoder{raw: raw, owner: "MCPMountedNoticeTool"}
++	d.required("id", &out.ID)
++	d.required("serverName", &out.ServerName)
++	d.required("toolName", &out.ToolName)
++	if d.err != nil {
++		return d.err
++	}
++	*v = out
++	return nil
++}
++
+ type NoticeEvent struct {
+ 	Level   NotifyType `json:"level"`
+ 	Message string     `json:"message"`
+ 	Source  *string    `json:"source,omitempty"`
++	// Exact registered ownership of newly mounted MCP devices.
++	McpMounted []MCPMountedNoticeTool `json:"mcpMounted,omitempty"`
+ }
+ 
+ func (v *NoticeEvent) UnmarshalJSON(data []byte) error {
+@@ -4504,6 +4529,7 @@ func (v *NoticeEvent) decodeFrom(raw map[string]json.RawMessage) error {
+ 	d.required("level", &out.Level)
+ 	d.required("message", &out.Message)
+ 	d.optional("source", &out.Source)
++	d.optional("mcpMounted", &out.McpMounted)
+ 	if d.err != nil {
+ 		return d.err
+ 	}
+diff --git a/sdk/python/omp-rpc/src/omp_rpc/_wire.py b/sdk/python/omp-rpc/src/omp_rpc/_wire.py
+index 7fdc59f6f..92c18f87a 100644
+--- a/sdk/python/omp-rpc/src/omp_rpc/_wire.py
++++ b/sdk/python/omp-rpc/src/omp_rpc/_wire.py
+@@ -1235,12 +1235,21 @@ class IrcMessageEvent:
+     message: CustomMessage
+ 
+ 
++@dataclass(slots=True, frozen=True, kw_only=True)
++class MCPMountedNoticeTool:
++    id: str
++    server_name: str
++    tool_name: str
++
++
+ @dataclass(slots=True, frozen=True, kw_only=True)
+ class NoticeEvent:
+     type: Literal["notice"] = "notice"
+     level: NotifyType
+     message: str
+     source: str | None = None
++    mcp_mounted: tuple[MCPMountedNoticeTool, ...] | None = None
++    """Exact registered ownership of newly mounted MCP devices."""
+ 
+ 
+ @dataclass(slots=True, frozen=True, kw_only=True)
+@@ -2710,6 +2719,15 @@ def parse_irc_message_event(value: object, path: str = "IrcMessageEvent") -> Irc
+     )
+ 
+ 
++def parse_mcp_mounted_notice_tool(value: object, path: str = "MCPMountedNoticeTool") -> MCPMountedNoticeTool:
++    payload = expect_object(value, path)
++    return MCPMountedNoticeTool(
++        id=required(payload, "id", decode_str, path),
++        server_name=required(payload, "serverName", decode_str, path),
++        tool_name=required(payload, "toolName", decode_str, path),
++    )
++
++
+ def parse_notice_event(value: object, path: str = "NoticeEvent") -> NoticeEvent:
+     payload = expect_object(value, path)
+     required(payload, "type", cast('Decoder[Literal["notice"]]', literal(frozenset({"notice"}))), path)
+@@ -2717,6 +2735,7 @@ def parse_notice_event(value: object, path: str = "NoticeEvent") -> NoticeEvent:
+         level=required(payload, "level", _decode_notify_type, path),
+         message=required(payload, "message", decode_str, path),
+         source=optional(payload, "source", decode_str, path),
++        mcp_mounted=optional(payload, "mcpMounted", array(parse_mcp_mounted_notice_tool), path),
+     )
+ 
+ 
+@@ -4142,6 +4161,7 @@ __all__ = [
+     "LoginProvider",
+     "LogoutAccount",
+     "LogoutResult",
++    "MCPMountedNoticeTool",
+     "ManualCompactionEndEvent",
+     "ManualCompactionStartEvent",
+     "MessageContent",
+@@ -4331,6 +4351,7 @@ __all__ = [
+     "parse_logout_result",
+     "parse_manual_compaction_end_event",
+     "parse_manual_compaction_start_event",
++    "parse_mcp_mounted_notice_tool",
+     "parse_message_end_event",
+     "parse_message_start_event",
+     "parse_message_update_event",
+diff --git a/sdk/rust/omp-rpc/src/wire.rs b/sdk/rust/omp-rpc/src/wire.rs
+index b801dfb6c..0cc1b6989 100644
+--- a/sdk/rust/omp-rpc/src/wire.rs
++++ b/sdk/rust/omp-rpc/src/wire.rs
+@@ -3956,12 +3956,24 @@ pub struct IrcMessageEvent {
+ 	pub message: CustomMessage,
+ }
+ 
++#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
++pub struct MCPMountedNoticeTool {
++	pub id: String,
++	#[serde(rename = "serverName")]
++	pub server_name: String,
++	#[serde(rename = "toolName")]
++	pub tool_name: String,
++}
++
+ #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+ pub struct NoticeEvent {
+ 	pub level: NotifyType,
+ 	pub message: String,
+ 	#[serde(default, skip_serializing_if = "Option::is_none")]
+ 	pub source: Option<String>,
++	/// Exact registered ownership of newly mounted MCP devices.
++	#[serde(rename = "mcpMounted", default, skip_serializing_if = "Option::is_none")]
++	pub mcp_mounted: Option<Vec<MCPMountedNoticeTool>>,
+ }
+ 
+ /// The effective thinking level changed.

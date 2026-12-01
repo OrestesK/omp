@@ -4,6 +4,7 @@
     "patches/minimal-base-prompt.patch",
     "patches/mermaid-no-fit-source.patch",
     "patches/compact-tool-output.patch",
-    "patches/cursor-minimal-writer.patch"
+    "patches/cursor-minimal-writer.patch",
+    "patches/mcp-mounted-notice.patch"
   ]
 }
