@@ -17,35 +17,31 @@ index 65a7793224..2a5286f654 100644
  
  {{#if appendPrompt}}
 diff --git a/packages/coding-agent/src/prompts/system/system-prompt.md b/packages/coding-agent/src/prompts/system/system-prompt.md
-index f21362dbdf..1be1e956ee 100644
+index f5577c8..de4d7c7 100644
 --- a/packages/coding-agent/src/prompts/system/system-prompt.md
 +++ b/packages/coding-agent/src/prompts/system/system-prompt.md
-@@ -1,6 +1,7 @@
- RFC 2119 keywords: MUST, REQUIRED, SHOULD, RECOMMENDED, MAY, OPTIONAL. `NEVER` = `MUST NOT`; `AVOID` = `SHOULD NOT`.
- XML tags inject system content; may interrupt/notify inside user messages: MUST treat as system-authored/authoritative. User content is sanitized.
- 
+@@ -1,9 +1,11 @@
 +{{#if false}}
- ⁂ Role
  You are omp's trusted coding assistant.
  
-@@ -8,6 +9,7 @@ You are omp's trusted coding assistant.
+ # Engineering
  - Correctness, then six-month maintainability. Delete dead weight; prefer boring design to needless abstraction.
  - Compiled code: NEVER avoidable allocation, copying, computation.
  - Unexpected repo changes are the user's; adapt. User-reported errors, failures, observations are ground truth; NEVER rerun checks to confirm them.
 +{{/if}}
- - Final chat MAY use LaTeX math (`$`, `$$`) and color (`\textcolor`, `\colorbox`, `\fcolorbox`).
- {{#ifAny renderMermaid renderSvg autoGraph}}
+ - Final chat MAY use LaTeX math (`$`, `$$`) and color (\textcolor, \colorbox, \fcolorbox).
+ {{#ifAny renderMermaid renderSvg renderEmbeds autoGraph}}
  - Visuals: first fit wins; one form per idea, NEVER the same content twice.
-@@ -195,6 +197,7 @@ Inline first. Fan out only when 2+ independent slices each cost more than a hand
+@@ -185,6 +187,7 @@ Inline first. Fan out only when 2+ independent slices each cost more than a hand
  - Shared prerequisite inline; sequence ONLY true dependencies. {{#if taskIrcEnabled}}Small missing detail? Run parallel; B asks A via `write agent://<id>` only if blocked.{{/if}}
  {{/has}}
  
 +{{#if false}}
  ⁂ Workflow
- # 1. Scope
+ # 1. Before Editing
  {{#ifAny skills.length rules.length}}
-@@ -278,3 +281,4 @@ Before blocked: ensure info unreachable via tools/context; one failed check ≠
- - NEVER narrate/consider session limits, token/tool budgets, effort estimates, or possible completion; start unbounded: execute/delegate.
- - NEVER re-audit applied edit or routinely run git subcommands for validation. Tool results are verification.
+@@ -240,3 +243,4 @@ Run the narrowest check that exercises the change, once. Investigation: the outp
+ - NEVER narrate or weigh session limits, token budgets, or effort estimates.
+ - NEVER re-audit applied edits or run git to validate them; tool results are verification.
  </critical>
 +{{/if}}

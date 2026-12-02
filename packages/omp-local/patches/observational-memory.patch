@@ -1,5 +1,5 @@
 diff --git a/packages/coding-agent/src/extensibility/extensions/loader.ts b/packages/coding-agent/src/extensibility/extensions/loader.ts
-index 525ccaf2ce..db2abe631d 100644
+index 525ccaf..db2abe6 100644
 --- a/packages/coding-agent/src/extensibility/extensions/loader.ts
 +++ b/packages/coding-agent/src/extensibility/extensions/loader.ts
 @@ -28,6 +28,7 @@ import { execCommand } from "../../exec/exec";
@@ -21,7 +21,7 @@ index 525ccaf2ce..db2abe631d 100644
  	registerAssistantTextRenderer(renderer: AssistantTextRenderer): void {
  		if (typeof renderer !== "function") {
 diff --git a/packages/coding-agent/src/extensibility/extensions/runner.ts b/packages/coding-agent/src/extensibility/extensions/runner.ts
-index dfbbacd52a..911a715d64 100644
+index a4c59be..0a2f45f 100644
 --- a/packages/coding-agent/src/extensibility/extensions/runner.ts
 +++ b/packages/coding-agent/src/extensibility/extensions/runner.ts
 @@ -39,6 +39,7 @@ import { type Theme, theme } from "@oh-my-pi/pi-tui/theme";
@@ -32,7 +32,7 @@ index dfbbacd52a..911a715d64 100644
  import { addFileDeleteFallback, addFileWriteFallback } from "../../tools/file-write-fallback";
  import type { BranchHandler, NavigateTreeHandler, NewSessionHandler } from "../session-handler-types";
  import { accumulateToolCallResult, buildAggregatedToolCallResult } from "../shared-events";
-@@ -1225,6 +1226,25 @@ export class ExtensionRunner {
+@@ -1265,6 +1266,25 @@ export class ExtensionRunner {
  		return this.extensions.map(e => e.path);
  	}
  
@@ -59,7 +59,7 @@ index dfbbacd52a..911a715d64 100644
  	getLoadedExtensions(): readonly Extension[] {
  		return this.#loadOrder ?? this.extensions;
 diff --git a/packages/coding-agent/src/extensibility/extensions/types.ts b/packages/coding-agent/src/extensibility/extensions/types.ts
-index 2bf2b074d5..513949b035 100644
+index e86aee6..03c4bfb 100644
 --- a/packages/coding-agent/src/extensibility/extensions/types.ts
 +++ b/packages/coding-agent/src/extensibility/extensions/types.ts
 @@ -101,6 +101,7 @@ import type { EphemeralTurnOptions, EphemeralTurnResult } from "../../session/ag
@@ -70,7 +70,7 @@ index 2bf2b074d5..513949b035 100644
  import type { BashToolInput, GlobToolInput, GrepToolInput, ReadToolInput, WriteToolInput } from "../../tools";
  import type { GlobToolDetails } from "@oh-my-pi/pi-tui/tools/glob";
  import type { GrepToolDetails } from "@oh-my-pi/pi-tui/tools/grep";
-@@ -1942,6 +1943,9 @@ export interface ExtensionAPI {
+@@ -1962,6 +1963,9 @@ export interface ExtensionAPI {
  	on(event: "mcp_notification", handler: ExtensionHandler<McpNotificationEvent>): void;
  	on(event: "link_activate", handler: ExtensionHandler<LinkActivateEvent>): void;
  
@@ -80,7 +80,7 @@ index 2bf2b074d5..513949b035 100644
  	// =========================================================================
  	// Tool Registration
  	// =========================================================================
-@@ -2491,6 +2495,7 @@ export interface Extension {
+@@ -2511,6 +2515,7 @@ export interface Extension {
  	tools: Map<string, RegisteredTool<any, any>>;
  	toolRegistrationListeners?: Set<ToolRegistrationListener>;
  	assistantThinkingRenderers: AssistantThinkingRenderer[];
@@ -89,10 +89,10 @@ index 2bf2b074d5..513949b035 100644
  	/** Presenters registered with `registerTranscriptPresenter`, in registration order. */
  	transcriptPresenters: TranscriptPresenter[];
 diff --git a/packages/coding-agent/src/sdk.ts b/packages/coding-agent/src/sdk.ts
-index a5045325d4..1bbf307564 100644
+index 9b90137..be7c1b5 100644
 --- a/packages/coding-agent/src/sdk.ts
 +++ b/packages/coding-agent/src/sdk.ts
-@@ -41,7 +41,7 @@ import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
+@@ -47,7 +47,7 @@ import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
  import * as prompt from "@oh-my-pi/pi-utils/prompt";
  import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
  import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
@@ -101,7 +101,7 @@ index a5045325d4..1bbf307564 100644
  import {
  	discoverAdvisorConfigs,
  	discoverWatchdogFiles,
-@@ -4986,19 +4986,17 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
+@@ -5187,19 +5187,17 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
  
  		// Restore messages if session has existing data
  		if (hasExistingSession) {
@@ -131,28 +131,28 @@ index a5045325d4..1bbf307564 100644
  			agent.replaceMessages(restored.messages);
  			// Only an explicit role alias re-owns a resumed branch; any other explicit model
  			// (subagent revival, SDK callers) keeps the role its history recorded.
-@@ -5457,6 +5455,18 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
- 				const { suspended, resumed } = extensionRunner.setSuspendedExtensions(
- 					extension => governed.has(extension.resolvedPath) && !enabled.has(extension.resolvedPath),
+@@ -5891,6 +5889,18 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
+ 							governed.has(extension.resolvedPath) &&
+ 							!enabled.has(extension.resolvedPath),
  				);
-+				if (suspended.length > 0 || resumed.length > 0) {
++				if (added.length > 0 || suspended.length > 0 || resumed.length > 0) {
 +					const snapshots = getReadableCompactionEntry(sessionManager.getBranch(), session.model)?.extensionSnapshots;
 +					if (
 +						agent.state.messages[0]?.role === "compactionSummary" &&
 +						snapshots &&
-+						[...suspended, ...resumed].some(extension => Object.hasOwn(snapshots, extension.path))
++						[...added, ...suspended, ...resumed].some(extension => Object.hasOwn(snapshots, extension.path))
 +					) {
 +						// Rebuild only after an in-flight turn settles; never replace its live messages.
 +						await session.waitForPromptIdle();
 +						agent.replaceMessages(session.buildDisplaySessionContext().messages);
 +					}
 +				}
- 				const loadedPaths = new Set(extensionRunner.getLoadedExtensions().map(extension => extension.resolvedPath));
- 				const unloaded = [...enabled].filter(
- 					extensionPath => !loadedPaths.has(extensionPath) && !announcedUnloadedExtensions.has(extensionPath),
-@@ -5942,6 +5952,10 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
- 				forwardedPreparedExtensions.push(...(loaded.preparedExtensions ?? []));
- 				extensionPaths.push(...loaded.extensions.map(extension => extension.resolvedPath));
+ 				syncForwardedSources(scopeKey);
+ 				if (restrictToolNames) return;
+ 				const suspendedToolNames = new Set(suspended.flatMap(extension => [...extension.tools.keys()]));
+@@ -6389,6 +6399,10 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
+ 				for (const prepared of deferredPrepared) forwardablePreparedExtensions.set(prepared.resolvedPath, prepared);
+ 				forwardableExtensionPaths.push(...deferredPaths);
  				await extensionRunner.addExtensions(loaded.extensions);
 +				const snapshots = getReadableCompactionEntry(sessionManager.getBranchView(), session.model)?.extensionSnapshots;
 +				if (snapshots && loaded.extensions.some(extension => Object.hasOwn(snapshots, extension.path))) {
@@ -162,10 +162,10 @@ index a5045325d4..1bbf307564 100644
  		}
  		startDeferredMCPDiscovery?.(session);
 diff --git a/packages/coding-agent/src/session/agent-session.ts b/packages/coding-agent/src/session/agent-session.ts
-index 2319298857..9234e4ee3b 100644
+index 11f3d6a..09ac3d5 100644
 --- a/packages/coding-agent/src/session/agent-session.ts
 +++ b/packages/coding-agent/src/session/agent-session.ts
-@@ -1359,6 +1359,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+@@ -1388,6 +1388,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
  	readonly #streamingEditGuard: StreamingEditGuard;
  	readonly #loopGuards: LoopGuards;
  	#promptInFlightCount = 0;
@@ -173,7 +173,7 @@ index 2319298857..9234e4ee3b 100644
  	/**
  	 * Brackets owned by a client-submitted prompt (`#prompt`) only: claimed
  	 * synchronously at submission, before any dispatch preprocessing await, and
-@@ -1535,6 +1536,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+@@ -1563,6 +1564,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
  		// finishing has its bracket reset by it and ends here.
  		if (epoch === this.#inFlightEpoch) this.#promptInFlightCount = Math.max(0, this.#promptInFlightCount - 1);
  		if (this.#promptInFlightCount !== 0) return;
@@ -182,7 +182,7 @@ index 2319298857..9234e4ee3b 100644
  		this.yieldQueue.requestIdleFlush();
  		this.#releasePowerAssertion();
  		this.#endComputerTurn();
-@@ -2043,6 +2046,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+@@ -2084,6 +2087,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
  		this.#inFlightEpoch++;
  		this.#promptInFlightCount = 0;
  		this.#clientPromptInFlightCount = 0;
@@ -191,7 +191,7 @@ index 2319298857..9234e4ee3b 100644
  		this.yieldQueue.requestIdleFlush();
  		this.#releasePowerAssertion();
  		this.#endComputerTurn();
-@@ -2716,6 +2721,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+@@ -2757,6 +2762,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
  			model: () => this.model,
  			sessionId: () => this.sessionId,
  			costGate: () => this.#costGate,
@@ -199,7 +199,7 @@ index 2319298857..9234e4ee3b 100644
  			localProtocolOptions: () => this.#localProtocolOptions(),
  			transformContext: (messages, signal) => this.#transformContext(messages, signal),
  			convertToLlm: messages => this.#convertToLlm(messages),
-@@ -7294,6 +7300,19 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+@@ -7508,6 +7514,19 @@ export class AgentSession implements SettingsScope, AgentViewSession {
  		return this.agent.isAborting;
  	}
  
@@ -219,7 +219,7 @@ index 2319298857..9234e4ee3b 100644
  	/**
  	 * Wait until streaming, event persistence, and deferred recovery work are fully settled.
  	 * Call outside callbacks whose completion the session awaits to avoid waiting on yourself.
-@@ -14986,6 +15005,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+@@ -15273,6 +15292,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
  
  		// Update agent state — build display context to populate agent messages.
  		const stateContext = this.sessionManager.buildSessionContext({
@@ -227,7 +227,7 @@ index 2319298857..9234e4ee3b 100644
  			maxFrameDataBytes: frameDataBytesBudget(this.model),
  			model: this.model,
  		});
-@@ -15019,6 +15039,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
+@@ -15306,6 +15326,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
  				fromExtension: summaryText ? fromExtension : undefined,
  			});
  			const rawContext = this.sessionManager.buildSessionContext({
@@ -236,7 +236,7 @@ index 2319298857..9234e4ee3b 100644
  				model: this.model,
  			});
 diff --git a/packages/coding-agent/src/session/session-context.ts b/packages/coding-agent/src/session/session-context.ts
-index eab9fcb09f..d5476edd25 100644
+index 87657bc..6448201 100644
 --- a/packages/coding-agent/src/session/session-context.ts
 +++ b/packages/coding-agent/src/session/session-context.ts
 @@ -33,6 +33,10 @@ import {
@@ -285,7 +285,7 @@ index eab9fcb09f..d5476edd25 100644
  
  /** Session entries that replay as transcript messages: persisted messages and custom messages. */
  export type TranscriptEntry = SessionMessageEntry | CustomMessageEntry;
-@@ -391,10 +416,12 @@ export function buildSessionContext(
+@@ -412,10 +437,12 @@ export function buildSessionContext(
  
  	// Build messages and collect corresponding entries
  	// When there's a compaction, we need to:
@@ -300,7 +300,7 @@ index eab9fcb09f..d5476edd25 100644
  	const cacheMissExplainedAt: boolean[] = [];
  	let pendingReset = false;
  	let currentMode = "none";
-@@ -538,10 +565,41 @@ export function buildSessionContext(
+@@ -559,10 +586,41 @@ export function buildSessionContext(
  	} else if (compaction) {
  		const remotePayload = getOpenAiRemoteCompactionPayload(compaction);
  		const remoteReplacementHistory = remotePayload?.items;
@@ -343,7 +343,7 @@ index eab9fcb09f..d5476edd25 100644
  
  		// Find compaction index in path
  		const compactionIdx = path.findIndex(e => e.type === "compaction" && e.id === compaction.id);
-@@ -552,28 +610,44 @@ export function buildSessionContext(
+@@ -573,28 +631,44 @@ export function buildSessionContext(
  		// marker before the first retained entry instead (other lanes use the
  		// commit timestamp). The summary itself keeps the commit timestamp, which
  		// still retires the tail's pre-compaction usage reports.
@@ -401,7 +401,7 @@ index eab9fcb09f..d5476edd25 100644
  		}
  
  		// Re-attach any archived snapcompact frames so the model can keep
-@@ -593,10 +667,29 @@ export function buildSessionContext(
+@@ -614,10 +688,29 @@ export function buildSessionContext(
  				historyRewriteAt,
  			},
  		);
@@ -431,7 +431,7 @@ index eab9fcb09f..d5476edd25 100644
  		}
  
  		// Notes-backed windows do not summarize a discarded turn prefix. Recover
-@@ -630,14 +723,6 @@ export function buildSessionContext(
+@@ -651,14 +744,6 @@ export function buildSessionContext(
  		// turns visible instead of showing only the summary and post-compaction.
  		if (!remoteReplacementHistory || options?.transcript) {
  			// Emit kept messages (before compaction, starting from firstKeptEntryId).
@@ -446,7 +446,7 @@ index eab9fcb09f..d5476edd25 100644
  			if (retainedStart >= 0 && retainedStart < compactionIdx) {
  				let displayStartIdx = retainedStart;
  				if (options?.transcript) {
-@@ -675,6 +760,12 @@ export function buildSessionContext(
+@@ -696,6 +781,12 @@ export function buildSessionContext(
  				}
  			}
  		}
@@ -459,7 +459,7 @@ index eab9fcb09f..d5476edd25 100644
  
  		// Display transcript: emit the summary at the chronological compaction
  		// point (after kept messages, before post-compaction) so it stays in
-@@ -704,17 +795,17 @@ export function buildSessionContext(
+@@ -725,17 +816,17 @@ export function buildSessionContext(
  		if (notes && renderedNotes.length > 0) {
  			const sourceEntry = path.find(entry => entry.id === notes.entryId);
  			if (sourceEntry) {
@@ -487,10 +487,10 @@ index eab9fcb09f..d5476edd25 100644
  				messages.splice(
  					insertAt,
 diff --git a/packages/coding-agent/src/session/session-entries.ts b/packages/coding-agent/src/session/session-entries.ts
-index 6b96d2abb9..efff85a382 100644
+index 4e7dbb8..328c152 100644
 --- a/packages/coding-agent/src/session/session-entries.ts
 +++ b/packages/coding-agent/src/session/session-entries.ts
-@@ -176,6 +176,8 @@ export interface CompactionEntry<T = unknown> extends SessionEntryBase {
+@@ -171,6 +171,8 @@ export interface CompactionEntry<T = unknown> extends SessionEntryBase {
  	details?: T;
  	/** Hook-provided data to persist across compaction */
  	preserveData?: Record<string, unknown>;
@@ -500,7 +500,7 @@ index 6b96d2abb9..efff85a382 100644
  	fromExtension?: boolean;
  	/**
 diff --git a/packages/coding-agent/src/session/session-handoff.ts b/packages/coding-agent/src/session/session-handoff.ts
-index 5eb2f13890..8c7436180f 100644
+index 68b8093..6bd7b89 100644
 --- a/packages/coding-agent/src/session/session-handoff.ts
 +++ b/packages/coding-agent/src/session/session-handoff.ts
 @@ -16,6 +16,7 @@ import type { Settings } from "../config/settings";
@@ -535,10 +535,10 @@ index 5eb2f13890..8c7436180f 100644
  			// Base system prompt, not a per-turn `before_agent_start` hook override —
  			// the document seeds the post-compaction context and must not carry
 diff --git a/packages/coding-agent/src/session/session-maintenance.ts b/packages/coding-agent/src/session/session-maintenance.ts
-index 2ff97ded3c..d525c197c0 100644
+index e876f03..29ebbf5 100644
 --- a/packages/coding-agent/src/session/session-maintenance.ts
 +++ b/packages/coding-agent/src/session/session-maintenance.ts
-@@ -354,6 +354,8 @@ interface ArmedSpeculation {
+@@ -355,6 +355,8 @@ interface ArmedSpeculation {
  	codexCompaction?: CodexCompactionContext;
  	/** Last branch entry covered by the speculated summary's source snapshot. */
  	snapshotLeafId: string;
@@ -547,7 +547,7 @@ index 2ff97ded3c..d525c197c0 100644
  	/** Context size when speculation started; drives refresh-on-growth. */
  	contextTokensAtStart: number;
  }
-@@ -362,6 +364,7 @@ type CompactionProjectionArgs = {
+@@ -363,6 +365,7 @@ type CompactionProjectionArgs = {
  	summary: string;
  	shortSummary?: string;
  	tokensBefore: number;
@@ -555,7 +555,7 @@ index 2ff97ded3c..d525c197c0 100644
  	firstKeptEntryId: string;
  	preserveData?: Record<string, unknown>;
  	details?: unknown;
-@@ -649,6 +652,7 @@ export class SessionMaintenance {
+@@ -650,6 +653,7 @@ export class SessionMaintenance {
  	/** Frame budget, blob resolution and reading model that rebuild a branch's context as the live session sends it. */
  	get #contextBuildOptions(): BuildSessionContextOptions {
  		return {
@@ -563,7 +563,7 @@ index 2ff97ded3c..d525c197c0 100644
  			maxFrameDataBytes: snapcompact.frameDataBytesBudget(this.#model),
  			resolveFrameData: data => this.#host.sessionManager.resolveFrameData(data),
  			model: this.#model,
-@@ -1420,6 +1424,8 @@ export class SessionMaintenance {
+@@ -1421,6 +1425,8 @@ export class SessionMaintenance {
  				);
  			}
  			const pathEntries = this.#host.sessionManager.getBranch();
@@ -572,7 +572,7 @@ index 2ff97ded3c..d525c197c0 100644
  			const preparation = prepareCompaction(pathEntries, effectiveSettings, activeModel, this.#tokenizer);
  			if (!preparation) {
  				// Check why we can't compact
-@@ -1652,8 +1658,10 @@ export class SessionMaintenance {
+@@ -1655,8 +1661,10 @@ export class SessionMaintenance {
  					cause: compactionAbortController.signal.reason,
  				});
  			}
@@ -584,7 +584,7 @@ index 2ff97ded3c..d525c197c0 100644
  			await this.#commitCompactionEntry({
  				summary,
  				shortSummary,
-@@ -1666,6 +1674,7 @@ export class SessionMaintenance {
+@@ -1669,6 +1677,7 @@ export class SessionMaintenance {
  				codexCompaction,
  				providerReplayThroughEntryId,
  				advisorResetReason: "compact",
@@ -592,7 +592,7 @@ index 2ff97ded3c..d525c197c0 100644
  			});
  
  			const compactionResult: CompactionResult = {
-@@ -1852,17 +1861,15 @@ export class SessionMaintenance {
+@@ -1855,17 +1864,15 @@ export class SessionMaintenance {
  						details: { kind: "experimental-context-rollover", version: 1 },
  						preserveData: prepared.preserveData,
  					};
@@ -613,7 +613,7 @@ index 2ff97ded3c..d525c197c0 100644
  		});
  		this.#experimentalNotesReminderBoundaryId = undefined;
  		return {
-@@ -2249,6 +2256,8 @@ export class SessionMaintenance {
+@@ -2252,6 +2259,8 @@ export class SessionMaintenance {
  		const model = this.#model;
  		if (!model) throw new Error("No model selected for handoff");
  		const entries = this.#host.sessionManager.getBranch();
@@ -622,7 +622,7 @@ index 2ff97ded3c..d525c197c0 100644
  		const messageCount = entries.filter(e => e.type === "message").length;
  		if (messageCount < 2) throw new Error("Nothing to hand off (no messages yet)");
  		const compactionSettings = this.#compactionSettings;
-@@ -2264,6 +2273,7 @@ export class SessionMaintenance {
+@@ -2267,6 +2276,7 @@ export class SessionMaintenance {
  		try {
  			const result = await this.#host.generateHandoffDocument(customInstructions, options);
  			if (!result) return undefined;
@@ -630,7 +630,7 @@ index 2ff97ded3c..d525c197c0 100644
  			const { summary, details } = handoffSummaryFromDocument(result.document, preparation);
  			await this.#commitCompactionEntry({
  				summary,
-@@ -2441,6 +2451,7 @@ export class SessionMaintenance {
+@@ -2444,6 +2454,7 @@ export class SessionMaintenance {
  		const settings = this.#compactionSettings;
  		const effectiveSettings = resolveMethodSettings(settings, method);
  		const branch = this.#host.sessionManager.getBranch();
@@ -638,7 +638,7 @@ index 2ff97ded3c..d525c197c0 100644
  		const snapshotLeafId = branch[branch.length - 1]?.id;
  		if (!snapshotLeafId) return clear();
  		const preparation = prepareCompaction(branch, effectiveSettings, model, this.#tokenizer);
-@@ -2465,6 +2476,7 @@ export class SessionMaintenance {
+@@ -2468,6 +2479,7 @@ export class SessionMaintenance {
  				action: "handoff",
  				method,
  				snapshotLeafId,
@@ -646,7 +646,7 @@ index 2ff97ded3c..d525c197c0 100644
  				contextTokensAtStart: contextTokens,
  			};
  		} else {
-@@ -2511,6 +2523,7 @@ export class SessionMaintenance {
+@@ -2514,6 +2526,7 @@ export class SessionMaintenance {
  				method,
  				codexCompaction,
  				snapshotLeafId,
@@ -654,7 +654,7 @@ index 2ff97ded3c..d525c197c0 100644
  				contextTokensAtStart: contextTokens,
  			};
  		}
-@@ -2529,14 +2542,15 @@ export class SessionMaintenance {
+@@ -2532,14 +2545,15 @@ export class SessionMaintenance {
  	 * compaction or reset boundary, and any provider-native replay payload is
  	 * still readable by the active model.
  	 *
@@ -673,7 +673,7 @@ index 2ff97ded3c..d525c197c0 100644
  	): boolean {
  		const model = this.#model;
  		if (!model) return false;
-@@ -2547,6 +2561,7 @@ export class SessionMaintenance {
+@@ -2550,6 +2564,7 @@ export class SessionMaintenance {
  		) {
  			return false;
  		}
@@ -681,7 +681,7 @@ index 2ff97ded3c..d525c197c0 100644
  		const branch = this.#host.sessionManager.getBranch();
  		const leafIdx = branch.findIndex(entry => entry.id === armed.snapshotLeafId);
  		if (leafIdx < 0) return false;
-@@ -2555,12 +2570,13 @@ export class SessionMaintenance {
+@@ -2558,12 +2573,13 @@ export class SessionMaintenance {
  			if (type === "compaction" || type === "reset_boundary") return false;
  		}
  		const nativeAnthropic = isRecord(armed.result.preserveData?.anthropicCompaction);
@@ -696,7 +696,7 @@ index 2ff97ded3c..d525c197c0 100644
  			method: armed.method,
  			providerReplayThroughEntryId:
  				armed.result.providerReplayThroughEntryId ??
-@@ -2590,7 +2606,7 @@ export class SessionMaintenance {
+@@ -2593,7 +2609,7 @@ export class SessionMaintenance {
  		if (branchCurrentTokens - nonMessageTokens > emptyWrapperTokens && projected >= branchCurrentTokens) {
  			return false;
  		}
@@ -705,7 +705,7 @@ index 2ff97ded3c..d525c197c0 100644
  			const pendingTokens = Math.max(0, pendingContextTokens ?? 0);
  			const projectedWithPending = projected + pendingTokens;
  			const contextWindow = model.contextWindow ?? 0;
-@@ -2619,6 +2635,17 @@ export class SessionMaintenance {
+@@ -2622,6 +2638,17 @@ export class SessionMaintenance {
  		}
  		return true;
  	}
@@ -723,7 +723,7 @@ index 2ff97ded3c..d525c197c0 100644
  
  	/**
  	 * Consume the speculation slot for a real maintenance pass. An in-flight run
-@@ -2665,7 +2692,14 @@ export class SessionMaintenance {
+@@ -2668,7 +2695,14 @@ export class SessionMaintenance {
  		providerReplayThroughEntryId?: string;
  		advisorResetReason: string;
  		detachExtensionEmit?: boolean;
@@ -738,7 +738,7 @@ index 2ff97ded3c..d525c197c0 100644
  		const entryId = this.#host.sessionManager.appendCompaction(
  			args.summary,
  			args.shortSummary,
-@@ -2676,13 +2710,15 @@ export class SessionMaintenance {
+@@ -2679,13 +2713,15 @@ export class SessionMaintenance {
  				fromExtension: args.fromExtension,
  				preserveData: args.preserveData,
  				method: args.method,
@@ -755,7 +755,7 @@ index 2ff97ded3c..d525c197c0 100644
  		this.#host.persistEvalStateContext();
  		// A committed compaction starts a new cycle; native compaction gets a fresh try.
  		this.#failedNativeSpeculation = undefined;
-@@ -2738,6 +2774,7 @@ export class SessionMaintenance {
+@@ -2741,6 +2777,7 @@ export class SessionMaintenance {
  		pendingMessages: AgentMessage[] = [],
  		tokenizer = this.#tokenizer,
  		messages: AgentMessage[] = this.#host.messages(),
@@ -763,7 +763,7 @@ index 2ff97ded3c..d525c197c0 100644
  	): number {
  		// Local counting is the whole point of this arm: provider usage is
  		// exactly what it must not trust. Exclude encrypted reasoning
-@@ -2751,10 +2788,32 @@ export class SessionMaintenance {
+@@ -2754,10 +2791,32 @@ export class SessionMaintenance {
  		return (
  			computeNonMessageTokens(this.#host.nonMessageTokenSource(), tokenizer, this.#host.settings.revision) +
  			tokenizer.countMessages(messages, opts) +
@@ -796,7 +796,7 @@ index 2ff97ded3c..d525c197c0 100644
  	#estimatePrePromptContextTokens(messages: AgentMessage[], contextWindow: number): number {
  		const breakdown = this.#host.getContextBreakdown({ contextWindow, pendingMessages: messages });
  		const localEstimate = this.#estimateStoredContextTokens(messages);
-@@ -4210,6 +4269,7 @@ export class SessionMaintenance {
+@@ -4246,6 +4305,7 @@ export class SessionMaintenance {
  			id: `${leaf.id}:compaction-tokens-projection`,
  			parentId: leaf.id,
  			timestamp: new Date().toISOString(),
@@ -804,7 +804,7 @@ index 2ff97ded3c..d525c197c0 100644
  			summary: args.summary,
  			shortSummary: args.shortSummary,
  			firstKeptEntryId: args.firstKeptEntryId,
-@@ -4483,7 +4543,8 @@ export class SessionMaintenance {
+@@ -4519,7 +4579,8 @@ export class SessionMaintenance {
  				excludedIndex === -1 ? readerMessages : readerMessages.filter((_, index) => index !== excludedIndex);
  			const readerTokens =
  				computeNonMessageTokens(this.#host.nonMessageTokenSource(), tokenizer, this.#host.settings.revision) +
@@ -814,7 +814,7 @@ index 2ff97ded3c..d525c197c0 100644
  			return readerTokens <= fitBudget;
  		}
  		// Provider usage carries the reasoning the active model's request replayed,
-@@ -4509,6 +4570,7 @@ export class SessionMaintenance {
+@@ -4545,6 +4606,7 @@ export class SessionMaintenance {
  					[],
  					tokenizer,
  					this.#messagesAsRead(messages, this.#host.sessionManager.getBranchView(), model),
@@ -822,7 +822,7 @@ index 2ff97ded3c..d525c197c0 100644
  				) - storedExcludedTokens,
  			),
  		);
-@@ -5349,6 +5411,25 @@ export class SessionMaintenance {
+@@ -5385,6 +5447,25 @@ export class SessionMaintenance {
  			const startEvent = { type: "auto_compaction_start" as const, reason, action };
  			await this.#emitLifecycleEvent(startEvent, false);
  			if (armedSpec) {
@@ -848,7 +848,7 @@ index 2ff97ded3c..d525c197c0 100644
  				// A background speculation already produced this compaction's
  				// summary; splice it in instead of paying for a blocking
  				// summarization. tokensBefore reflects the live trigger size when
-@@ -5389,8 +5470,11 @@ export class SessionMaintenance {
+@@ -5425,8 +5506,11 @@ export class SessionMaintenance {
  					terminalTextAnswer,
  					suppressContinuation,
  					fallbackFromShake,
@@ -860,7 +860,7 @@ index 2ff97ded3c..d525c197c0 100644
  					onCommitted: () => {
  						compactionCommitted = true;
  					},
-@@ -5568,6 +5652,8 @@ export class SessionMaintenance {
+@@ -5604,6 +5688,8 @@ export class SessionMaintenance {
  					return rescueRewroteHistory ? { ...base, historyRewritten: true } : base;
  				}
  			}
@@ -869,7 +869,7 @@ index 2ff97ded3c..d525c197c0 100644
  
  			let hookCompaction: CompactionResult | undefined;
  			let fromExtension = false;
-@@ -6194,6 +6280,8 @@ export class SessionMaintenance {
+@@ -6238,6 +6324,8 @@ export class SessionMaintenance {
  				fallbackFromShake,
  				detachPostCommit: options.detachPostCommit === true,
  				autoCompactionSignal,
@@ -878,7 +878,7 @@ index 2ff97ded3c..d525c197c0 100644
  				onCommitted: () => {
  					compactionCommitted = true;
  				},
-@@ -6285,12 +6373,19 @@ export class SessionMaintenance {
+@@ -6329,12 +6417,19 @@ export class SessionMaintenance {
  		terminalTextAnswer: boolean;
  		suppressContinuation: boolean;
  		fallbackFromShake: boolean;
@@ -899,7 +899,7 @@ index 2ff97ded3c..d525c197c0 100644
  			await this.#emitLifecycleEvent(
  				{
  					type: "auto_compaction_end",
-@@ -6304,7 +6399,6 @@ export class SessionMaintenance {
+@@ -6348,7 +6443,6 @@ export class SessionMaintenance {
  			return COMPACTION_CHECK_NONE;
  		}
  
@@ -907,7 +907,7 @@ index 2ff97ded3c..d525c197c0 100644
  		const savedCompactionEntry = await this.#commitCompactionEntry({
  			summary: args.summary,
  			shortSummary: args.shortSummary,
-@@ -6316,8 +6410,10 @@ export class SessionMaintenance {
+@@ -6360,8 +6454,10 @@ export class SessionMaintenance {
  			codexCompaction: args.codexCompaction,
  			method: args.method,
  			providerReplayThroughEntryId: args.providerReplayThroughEntryId,
@@ -919,10 +919,10 @@ index 2ff97ded3c..d525c197c0 100644
  
  		const result: CompactionResult = {
 diff --git a/packages/coding-agent/src/session/session-manager.ts b/packages/coding-agent/src/session/session-manager.ts
-index 97c726b71c..9423c53273 100644
+index 9a12344..be850a1 100644
 --- a/packages/coding-agent/src/session/session-manager.ts
 +++ b/packages/coding-agent/src/session/session-manager.ts
-@@ -3734,6 +3734,7 @@ export class SessionManager {
+@@ -3745,6 +3745,7 @@ export class SessionManager {
  			fromExtension?: boolean;
  			preserveData?: Record<string, unknown>;
  			method?: CompactionMethod;
@@ -930,7 +930,7 @@ index 97c726b71c..9423c53273 100644
  			providerReplayThroughEntryId?: string;
  			tokensAfter?: number;
  		} = {},
-@@ -3749,6 +3750,7 @@ export class SessionManager {
+@@ -3760,6 +3761,7 @@ export class SessionManager {
  			method: options.method,
  			providerReplayThroughEntryId: options.providerReplayThroughEntryId,
  			details: options.details,
@@ -939,7 +939,7 @@ index 97c726b71c..9423c53273 100644
  			preserveData: options.preserveData,
  		};
 diff --git a/packages/coding-agent/src/session/session-provider-boundary.ts b/packages/coding-agent/src/session/session-provider-boundary.ts
-index ed90bee2d1..609a2fedca 100644
+index ed90bee..609a2fe 100644
 --- a/packages/coding-agent/src/session/session-provider-boundary.ts
 +++ b/packages/coding-agent/src/session/session-provider-boundary.ts
 @@ -48,6 +48,7 @@ export interface SessionProviderBoundaryHost {
@@ -959,7 +959,7 @@ index ed90bee2d1..609a2fedca 100644
  				maxFrameDataBytes: snapcompact.frameDataBytesBudget(model),
  				model,
 diff --git a/packages/coding-agent/test/agent-session-auto-compaction-progress-guard.test.ts b/packages/coding-agent/test/agent-session-auto-compaction-progress-guard.test.ts
-index 6c4b5568ce..702b63f616 100644
+index 02876b8..2b13189 100644
 --- a/packages/coding-agent/test/agent-session-auto-compaction-progress-guard.test.ts
 +++ b/packages/coding-agent/test/agent-session-auto-compaction-progress-guard.test.ts
 @@ -113,6 +113,8 @@ describe("AgentSession auto-compaction progress guard", () => {
@@ -972,7 +972,7 @@ index 6c4b5568ce..702b63f616 100644
  
  		const bundled = getBundledModel("anthropic", "claude-sonnet-4-5");
 diff --git a/packages/coding-agent/test/agent-session-handoff.test.ts b/packages/coding-agent/test/agent-session-handoff.test.ts
-index 364faedd80..83aa4bef87 100644
+index 52ae6c6..4965b4b 100644
 --- a/packages/coding-agent/test/agent-session-handoff.test.ts
 +++ b/packages/coding-agent/test/agent-session-handoff.test.ts
 @@ -552,6 +552,8 @@ describe("AgentSession handoff", () => {
