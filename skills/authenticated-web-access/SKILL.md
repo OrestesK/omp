@@ -18,7 +18,10 @@ Use an existing site session in a short-lived HTTP client to perform an evidence
 
 ## Acquire the existing session
 
-- For the currently documented cookie acquisition method, follow [Firefox cookie acquisition](references/firefox.md) before reading any cookie values. No acquisition procedure for another browser or credential store is documented here
+- Before retrieving cookies, MUST obtain user approval naming the target sites and purpose; existing approval covering that access is sufficient
+- For a running Firefox with the local bridge installed, follow [Firefox extension cookie source](references/firefox-bridge.md)
+- For on-disk Firefox cookie acquisition, follow [Firefox cookie acquisition](references/firefox.md)
+- No acquisition procedure for another browser or credential store is documented here
 - Select only the cookies and site-required CSRF material established by the request evidence, with their domain, path, expiry, HTTPS, and browser context constraints
 - Keep cookie values and derived authentication headers inside the requesting process
     - Do not print them, pass them in command arguments, save them in scripts, logs, credential files, or skill content, or expose whole browser storage through a tool result
@@ -47,4 +50,5 @@ Use an existing site session in a short-lived HTTP client to perform an evidence
 - For network-backed app inspection, inspect the actual requested definitions or data. A listing or metadata-only response does not prove their contents
 - For an approved change, read back the relevant state to confirm its effect. If confirmation is unavailable, say so explicitly rather than reporting it as confirmed
 - Save requested output with owner-only access and treat returned data as potentially sensitive. Report observed results and output location without authentication material
-- Describe Firefox-derived credentials accurately as read from its on-disk cookie store and held in process memory, not extracted from browser RAM or never stored on disk
+- Describe the acquisition source accurately: the Firefox extension or the on-disk cookie store, with returned values held in the requesting process's memory
+- Do not claim cookies were never stored on disk
