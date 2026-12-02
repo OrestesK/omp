@@ -31,6 +31,7 @@ description: Plan, create, revise, or review diagrams in any format. Not for exp
     - Use containment and whitespace before arrows or color
     - Keep readable supporting detail beside its claim rather than in crowded labels
     - Make actual relationships and ownership unambiguous
+        - When comparing who performs a step, you MUST consult the [ownership-boundary example](references/ownership.png) if the diagram leaves that step’s owner unclear in either option
 - Use concrete human labels and explain unfamiliar domain shorthand
 - For a change comparison, match level of detail across states
     - Keep names and role styling consistent unless the underlying name or role changes
