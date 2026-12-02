@@ -44,8 +44,6 @@ Help the user understand the answer, change, or decision without hiding material
     - Label current, proposed, implemented, and future states according to evidence
     - Show useful unchanged context once, linked to what changed without suggesting it changed
     - If the baseline is unknown, establish it or show only the supported design
-- For every diagram you draw in chat, MUST use inline SVG in a top-level `svg` Markdown fence, never Mermaid or a text sketch
-    - Use `currentColor` or the renderer’s theme colors so labels and connections stay readable in light and dark themes
 - MUST use a focused diagram when explaining changed flows or relationships
     - For unchanged flows or relationships, prefer a diagram over equivalent text when it clarifies the explanation
     - Keep simple status replies as text

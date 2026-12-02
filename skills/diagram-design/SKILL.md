@@ -8,6 +8,10 @@ description: Plan, create, revise, or review diagrams in any format. Not for exp
 ## Establish meaning
 
 - Establish the intended reader, takeaway, source of truth, required claims, non-goals, and viewing context from the request and evidence
+- For diagrams you create for a chat response, use the requested format. Otherwise, use SVG for a one-off explanation and Excalidraw for a drawing the user will edit or revise with you
+- If a one-off becomes iterative, recreate it as editable Excalidraw elements
+- Show SVG in a top-level `svg` fence when the chat renders it. Otherwise, link a workspace `.svg` file
+    - Use theme colors inline and explicit, readable colors in the file
 - Resolve a material unanswered choice with the user before committing to its behavior
 - Prefer diagrams focused on the change rather than maps of surrounding systems
     - Include surrounding context only when omitting it would make the mechanism unclear or the diagram misleading

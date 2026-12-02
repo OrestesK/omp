@@ -12,7 +12,8 @@ description: Operate, audit, and export Excalidraw native scenes, including crea
 
 ## Execute and inspect
 
-- Before canvas or server operations, read the [tool reference](references/cheatsheet.md) for interface, native conventions, shared-canvas lifecycle, and durable export
+- Create a new shared drawing as a workspace `.excalidraw` file. For each revision, read the current file and edit it in place
+- For standalone canvas operations, follow the [tool reference](references/cheatsheet.md)
 - Preserve native editability through the tool reference's semantic-arrow and annotation conventions
 - Batch related operations. Use intermediate renders when uncertainty about hierarchy, geometry, or routes warrants them
 - Use the native-scene audit for relevant structural integrity checks when creating or visually changing a diagram
