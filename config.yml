@@ -1,11 +1,10 @@
 modelRoles:
-  slow: openai-codex/gpt-6-sol:high
-  writer: openai-codex/gpt-6-sol:medium
-  task: openai-codex/gpt-6-sol:high
+  slow: openai-codex/gpt-6.2-sol:high
+  task: openai-codex/gpt-6.2-sol:high
   web: openai-codex/gpt-6-luna:medium
   smol: openai-codex/gpt-6-luna:medium
   monitor: openai-codex/gpt-6-luna:low
-  default: openai-codex/gpt-6-astra:low
+  default: openai-codex/gpt-6.2-astra
 symbolPreset: unicode
 composer:
   shape: pi
@@ -40,6 +39,7 @@ tui:
   tight: true
   resizeScrollback: rebuild
   textSizing: false
+  renderMermaid: false
 hideThinkingBlock: true
 model:
   loopGuard:
@@ -99,12 +99,19 @@ debug:
 github:
   enabled: true
 tools:
-  xdevDocs: builtins
+  xdevDocs: catalog
 dev:
   autoqa: false
 goal:
   enabled: true
 task:
+  agentModelOverrides:
+    task: "@task"
+    scout: "@smol"
+    sonic: "@smol"
+    reviewer: "@slow"
+    web-researcher: "@web"
+    run-monitor: "@monitor"
   eager: always
   enableEffort: false
   enableLsp: true
@@ -115,6 +122,8 @@ task:
   agentIdleTtlMs: 420000
   agentServiceTierOverrides:
     run-monitor: none
+worktree:
+  base: /data/agents/worktrees/omp
 shellMinimizer:
   sourceOutlineLevel: default
 display:
@@ -140,7 +149,8 @@ extensions:
   - ~/.config/omp/agent/packages/pisesh
   - ~/.config/omp/agent/extensions/UI/compact-eval.ts
   - ~/.config/omp/agent/extensions/UI/sixel-submit-preview.ts
-disabledExtensions: []
+disabledExtensions:
+  - extension-module:review-draft
 retry:
   modelFallback: false
   fallbackChains:
@@ -163,8 +173,13 @@ disabledProviders:
   - amazon-bedrock
 treeFilterMode: no-tools
 codexResets:
-  autoRedeem: "yes"
+  autoRedeem5h: "yes"
+  autoRedeemWeekly: "yes"
 input:
   bareExitOnEmptySession: false
 ida:
+  enabled: false
+ask:
+  enabled: false
+out:
   enabled: false

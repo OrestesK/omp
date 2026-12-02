@@ -1,7 +1,6 @@
 ---
 name: run-monitor
 description: MUST be used for ongoing, decision-relevant monitoring of an already-started long-running command, OMP-managed process, tmux pane, log, or status file while the parent continues other work. Caller should provide the source to watch, parent decision, progress facts and terminal proof. Non-blocking observation only; never starts, stops, fixes, or reviews the target. Launch without isolation.
-model: "@monitor"
 read-summarize: false
 ---
 

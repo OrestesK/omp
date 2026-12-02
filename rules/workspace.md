@@ -2,4 +2,4 @@
 alwaysApply: true
 ---
 
-Use disk-backed project directories or `~/tmp` for large workspaces, dependencies, and datasets to reduce pressure on RAM and swap.
+Use `/data/agents/tasks/<task>` for task-local worktrees, clones, large workspaces, dependencies, and datasets
