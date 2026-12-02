@@ -8,6 +8,9 @@ description: Use for independent review of nontrivial implementation proposals b
 The author is the one least able to see what its own work misses. So every review runs in fresh reviewers that start without your conversation and find the facts themselves
 
 For PR reviews, you MUST:
+- Treat the PR description as a set of claims, not evidence. Before relying on a claim, check it against the relevant code, tests, or requirements
+- Start from the requested outcome. Check the PR’s account of the problem and its cause against evidence before relying on it
+- Compare the proposed approach with credible alternatives that meet the same goal and constraints. If a cleaner plan exists, recommend it and explain the tradeoff
 - Check whether each addition is needed for the requested change, not just whether it works
 - Do not approve additions based on the PR's own claims. Verify their necessity independently—intentional, documented or tested is not enough
 

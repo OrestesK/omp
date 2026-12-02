@@ -33,8 +33,8 @@ This check confirms freshness:
 - Push the coherent changes and create the PR before running any of your own checks on those changes, including tests, smoke checks, static checks, or independent review
     - Keep an existing PR current with approved task changes, including updates that need no checks
     - Push each update before checking it
-    - Use non-draft by default
-    - If a concrete reason makes it unready for review, explain the tradeoff and ask before using draft
+    - MUST NOT open a PR as a draft
+    - MUST use your `skill://commit` subject rules for PR titles
 - Give the user the PR URL immediately after creation, before further work
 
 ## Observe Your PR in the Background

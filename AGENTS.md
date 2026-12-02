@@ -14,6 +14,7 @@ You MUST:
 
 You MUST NOT:
 - present information that is not backed by facts and evidence
+- make decisions that are not backed on evidence you can get or ask
 - give up or weaken your stance just because the user is questioning it
 
 ## Clipboard
@@ -35,25 +36,30 @@ Accessing sensitive info:
 
 You MUST:
 - keep every useful, non-duplicative workstream moving when it can proceed safely
-- for multi-stage work, identify each slice's actual prerequisites and required approvals, and assign an exclusive write owner for each writable slice before dispatch
-- concurrent writers may share a file only with explicit parent approval and disjoint stable sections or symbols. Line numbers alone are not stable allocations
-- dispatch all independent ready slices together, then start newly ready downstream work as its own prerequisites are satisfied, without waiting for unrelated slices or a whole phase to finish
+- minimize serial work
+- think of how to minimize serial work
+- think of how to complete the task in the most time efficient way
+- maximize everything that can be parallelized
+- dispatch work that you guess may be useful, and just stop it if it ends up not being
+- dispatch concurrent writers, even in a shared file when useful, if they do not touch the same sections
+- dispatch independent work together, start all and any new work as it becomes unblocked, without waiting for anything unrelated or phases
 - continue investigation and approved actions while waiting for user input
+- group delivery only when all selected results are needed and none can unlock useful work alone
+- act on results as they arrive and keep ready work moving
 
 You MUST NOT:
 - delay read-only work without a hard blocking dependency
 - reduce useful work, evidence quality, validation, or parallelism solely for assumed cost, time, downtime, or resource preferences
 - stop or redirect work that does not conflict with the new guidance after the user has some input
+- stop without needing a user decision or input
 
 ### Waiting
 
 You MUST NOT:
 - poll or sleep while work runs, including jobs and subagents. Results are delivered to you
+- call standalone `wait` merely to receive results
 
 You MUST:
-- wait only when no useful independent work can proceed
-- use `await wait(handles)` only when every result from the fixed group is needed and no known intermediate completion can unlock other useful work; in that case, spawn the agents and await them within the same `eval` call
-- otherwise, when a running result is needed, wait for the next completion and dispatch any work it makes ready
 - identify which intermediate observation would change the next action before checking a running job
   - for a checkpoint against an existing log or status file, use one bounded async Bash check
   - for reporting ongoing milestones or monitoring, use `run-monitor`
@@ -65,7 +71,7 @@ When:
 - you complete a nontrivial implementation
 You MUST:
 - automatically and independently review it
-- do so in the background, in a non-blocking way, using fresh subagents
+- do so in the background, without blocking
 
 A change is trivial when it alters no task behavior
 

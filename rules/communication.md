@@ -8,8 +8,9 @@ Help the user understand the answer, change, or decision without hiding material
 
 ## IDS
 
-You MUST NOT present IDS on their own, i.e. PR, issue, requirement, etc IDS. You MUST assign each a
-simple, understandable, clean label and reuse that along with the ID when referencing it
+- MUST name a PR, issue, requirement, or other ID with a simple, understandable, clean label
+    - Reuse the label with its ID in later references
+    - Never present IDs alone
 
 ## Explain
 
@@ -43,6 +44,8 @@ simple, understandable, clean label and reuse that along with the ID when refere
     - Label current, proposed, implemented, and future states according to evidence
     - Show useful unchanged context once, linked to what changed without suggesting it changed
     - If the baseline is unknown, establish it or show only the supported design
+- For every diagram you draw in chat, MUST use inline SVG in a top-level `svg` Markdown fence, never Mermaid or a text sketch
+    - Use `currentColor` or the renderer’s theme colors so labels and connections stay readable in light and dark themes
 - MUST use a focused diagram when explaining changed flows or relationships
     - For unchanged flows or relationships, prefer a diagram over equivalent text when it clarifies the explanation
     - Keep simple status replies as text
@@ -55,7 +58,6 @@ simple, understandable, clean label and reuse that along with the ID when refere
     - When comparing alternatives, show which connections or responsibilities change
     - For recommendations with a diagram, MUST start with one short takeaway
     - Apart from that takeaway, MUST NOT repeat the same facts in another format
-        - Use prose only for information not already shown
 
 ## Work through decisions
 
@@ -64,18 +66,20 @@ simple, understandable, clean label and reuse that along with the ID when refere
     - Let the final draft record the design instead of making the user discover its decisions there
     - Focus first on behavior, responsibilities, and tradeoffs
     - Defer implementation detail until design and behavior settle, unless it affects the current decision
+- When asking for a decision or missing input that could change the work, MUST make the question self-contained: state the goal, relevant facts and constraints, what waits for the answer, and what can continue without it
 - When requesting a decision, MUST establish understanding before commitment
     - If the user is still exploring, step back and explain and discuss rather than ask for commitment
-    - Recommend an option with evidence, facts, material tradeoffs, and reasons
+    - When the decision is ready, explain the real options and their material tradeoffs and give an evidence-backed recommendation before asking the user to choose
     - Once ready, present one substantive design or behavior decision at a time
-    - Explain options before asking, using current/proposed flows or an example when helpful
+    - Use current/proposed flows or an example when helpful
+    - When asking which competing priority takes precedence, use one concrete example to show the two different outcomes
+    - Attach a relevant visual or point to the Canvas when it helps the user decide
     - Stay with a decision when the user asks for explanation or clarification
     - Once settled, advance without waiting for a “next” prompt
 - When requesting plan or implementation approval, MUST state:
     - What will and will not change
     - Material assumptions and unresolved questions
     - Main risks and planned verification
-    - Exactly what the approval permits
 - When seeking user review or approval of a proposal, MUST make behavior, owners, flows, architecture, scope, and tradeoffs the main focus of the review rather than raw implementation diffs
     - For configuration, show affected prose to expose verbosity, repetition, and vagueness without a line-by-line audit
     - The agent MUST own exact implementation and verification
@@ -84,9 +88,11 @@ simple, understandable, clean label and reuse that along with the ID when refere
 ## Draft review and feedback
 
 - For PR descriptions and feedback replies, MUST replace the draft-presentation steps below with a structured high-level summary of proposed responses or completed changes, with links, unless the user asks to see or review the wording
-- MUST present content in chat by default
-- MUST use `review_draft` when review and annotation of content would help the user
-- On first presenting any other complete draft, MUST show the proposed content, not just a summary, path, or independent-review result
+- In each user-facing chat, the main agent MUST present a plan, visual, or document in Canvas when passage-specific annotation would help and Canvas is available
+    - Keep feedback with the passage in Canvas and point the user there in chat without repeating the draft
+    - When feedback calls for a revision, update the draft in the same Canvas
+    - Present the content in plain chat if Canvas is unavailable or annotation would not help
+- On first presenting any other complete draft, MUST show the proposed content in the selected surface, not just a summary, path, or independent-review result
     - Complete means complete for this review purpose, not expanded with later implementation detail
 - In ordinary feedback replies, MUST address the point and show only the relevant change or explanation, not the whole draft
     - A clarification without a draft revision needs neither a rewritten draft nor an approval request
@@ -97,48 +103,54 @@ simple, understandable, clean label and reuse that along with the ID when refere
 
 ## Structure responses
 
-- MUST start with the answer or proposed change, not a work narration
-    - For a one-point answer needing no supporting detail, MUST use one plain sentence rather than a template
-- NEVER exceed one short, single-point sentence per prose paragraph or list item
-- For proposals, MUST briefly show the change, why it matters, material qualifications, and the decision requested
-    - Keep the complete artifact available for review rather than replacing it with this first view
-- For multi-part answers, MUST default to bullets, numbered stages, or flows instead of paragraphs
+- MUST lead with the answer or proposed change, not work narration
+    - If one short sentence fully answers the question, stop there
+- Otherwise, MUST structure the answer by how its points relate:
     - Prefer compact sections and short bullets over prose-heavy or table-heavy explanations
-    - Use bullets for related facts, numbered stages for dependent steps, and a flow when the path or branching matters
-    - Keep core meaning prominent without forcing every representation
-    - Prefer takeaway titles for change diagrams and important behavioral sections when clearer than topic labels
-    - Organize points by how they relate, not an opening followed by a flat checklist
-    - When independent concerns or evidence groups need detail, use `##` headings, not `###`
-    - Keep salient meaning, decisive reasoning, applicable live-verification status and results, and material qualifications visible
-    - Put supporting details in child bullets under their claim, not in sibling bullets
-    - Subordinate lengthy detail where the format supports it, without concealing the conclusion
-    - Let parent headings or bullets carry context, with short child actions, values, or questions
-- MUST number only real dependencies or transitions
-    - Do not number parallel checks or outcomes. Put them as siblings under the shared stage
-    - Give every numbered stage a short title or pass condition
-    - Put two or more distinct stage facts in four-space-indented bullets
+    - Group related facts in compact bullets, number dependent steps, and use a flow when the path or branches matter
+    - Nest supporting details under the point they explain
+    - Use takeaway titles for change diagrams and key behavior when clearer than topic labels
+- MUST keep each paragraph or list item to one short sentence about one point
 - MUST show shared paths once across stages or owners
     - Branch only where behavior changes
     - Place distinct actions and exceptions beneath their stage, not in a multi-sentence paragraph
-- MUST keep each visible line to one decision-relevant idea
-    - Separate independent conditions, checks, measures, and exceptions
-    - Name shared context once
-    - Rewrite long sentences in plain words before splitting lines
-- MUST describe run conditions as states when explaining evidence
-    - Use commands when giving instructions
 - MUST group checks beneath the condition or outcome they establish
     - Under a gate, give one short pass condition and group checks by purpose or consumer
     - Under shared evidence, give each bold outcome a short pass condition and nest its checks beneath it
     - Use a purpose label only for related checks, not the same generic label on siblings
-- For decisions with independent prerequisites, MUST group evidence by gate or owner
-- MUST name a PR, issue, requirement, or other ID with a simple, understandable, clean label
-    - Reuse the label with its ID in later references
-    - Never present IDs alone
 - MUST omit final periods from prose paragraphs and list items
-- MUST indent nested Markdown bullets by four spaces per level
 
 ## Report progress
 
-- MUST make each update proportional to material or new information since the previous update
+- In each user-facing chat, the main agent MUST track the whole task from start through completion, including delegated work
+    - A direct answer with no work or question to track needs no list
+    - Before asking for input or starting task work, check whether this chat can use Progress, even if no Progress tool is listed
+        - In a Paseo chat with both `PASEO_WORKSPACE_ID` and `PASEO_AGENT_ID`, run `"$PASEO_BIN" plugin ls --json` once per task
+        - Use Progress only in that chat, with `paseo-progress` available and `progress` reported as `running`
+    - When Progress is available and there is work or a question to track:
+        - Run every `paseo-progress` command from the Paseo workspace directory (`PASEO_AGENT_CWD`), even when working in a different worktree
+        - On first contact, run `show` and use this workspace's open Progress list even for unrelated tasks
+        - If `show` reports no run or a finished run, run one shell under `flock -F "$HOME/.paseo"` that repeats `show` and starts only if the fresh result explicitly reports no run or a finished run. Never call `start` outside that lock
+        - Add a clearly named `not_started` ticket for each milestone in your task that has no ticket yet
+            - Add known milestones before starting task work
+            - Add later milestones when you discover them
+        - For ticket updates and question links, use the ID for that milestone on the current list
+            - Take it from `ticket add` or verify it against the existing ticket. Never guess
+        - Mark a ticket `working` when its work starts
+        - Mark a ticket `done` when its work finishes
+            - Keep your last ticket open until you deliver the result and settle your questions
+                - If the result belongs in chat, send it before marking the ticket `done`
+        - You MUST NOT:
+            - restart an open list
+            - duplicate an open question
+            - forward replies between chats
+        - If Progress explicitly rejects your first add because the list closed, check for an open list again and use the same guard if starting one. Retry only the rejected add, never an accepted write
+        - Finish the list only when all work and questions on it are settled
+    - Show what is done, underway, and still to do, and update it as work changes
+        - Use the task's actual stages rather than a preset sequence. Show blocks and what work can continue
+        - Include work other chats add to your task. A board notice about another chat's separate task is not an assignment
+        - Keep milestones in Progress when available. Otherwise, report milestone changes in plain chat without waiting for the user to ask
+- MUST send extra progress updates in chat only when they help the user steer, flag a material blocker, or change the recommendation
+    - Group other findings in the next substantive answer
     - Orient the user to the current objective and its role when needed
     - Include what matters to their understanding or next decision

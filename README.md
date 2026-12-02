@@ -25,7 +25,7 @@ Personal configuration for [Oh My Pi](https://github.com/can1357/oh-my-pi) (`omp
 | | `packages/pisesh/` | Included, pinned `OrestesK/pisesh` Git submodule providing `/sesh` |
 | | `packages/omp-local/` | Staged updater, launcher, and maintained host source patches |
 | Settings | `config.yml` | Models, UI, tools, memory, and extension settings |
-| | `.env` | Native environment defaults; `TMPDIR=/var/tmp` for disk-backed temporary files |
+| | `.env` | Native environment defaults; `TMPDIR=/data/agents/tmp` for disk-backed temporary files |
 | | `mcp.json` | MCP servers |
 | | `models.yml` | Provider setup (API key read from the environment) |
 | | `themes/` | Terminal theme |
@@ -98,7 +98,6 @@ Personal configuration for [Oh My Pi](https://github.com/can1357/oh-my-pi) (`omp
 | | `UI/user-message-frame.ts` | Frames user messages with a labeled divider |
 | | `UI/sixel-submit-preview.ts` | Previews pasted images in Sixel terminals |
 | Input | `quit.ts` | `:q` quits the interactive session |
-| | `review-draft/` | Agent-callable and manual draft review in a right-side tmux pane |
 | Memory | `observational-memory/` | Enabled observational context alongside native compaction and Mnemopi |
 
 `observational-memory` is enabled in this live patched OMP setup. See the [observational-memory guide](extensions/observational-memory/README.md) for details.
@@ -109,17 +108,13 @@ Personal configuration for [Oh My Pi](https://github.com/can1357/oh-my-pi) (`omp
 
 The extension is ported from `pi-observational-memory` (MIT, see its [LICENSE](extensions/observational-memory/LICENSE)).
 
-### Draft review
+### Progress and draft review
 
-Start a new OMP session to load the extension and the always-on communication rule. Review requires tmux, the interactive OMP TUI, `nvim` on `PATH`, and `/usr/bin/diff`. Install the extension package with `cd ~/.config/omp/agent/extensions/review-draft && bun install --ignore-scripts`.
+Progress tracks whole-task milestones and open questions. Canvas supports passage-specific feedback on plans, visuals, and documents. Plain chat is the fallback for either capability when it is unavailable.
 
-Run `/review-draft /absolute/path/to/draft.md` manually, or let the agent call `review_draft` with a `path` argument. Both open an exact temporary copy in Neovim in a focused right-side tmux pane and return immediately. OMP stays visible and unblocked; you can switch between tmux panes while editing.
+To give Canvas feedback, select a passage, add a comment, and send it to the agent. Saving alone does not deliver it.
 
-- Edit the text or add `!!` review comments below the relevant passage as ordinary text
-- `:wq` sends the contextual diff asynchronously to the agent, without another Enter; an unchanged copy reports no changes
-- `:cq` or closing the review tmux pane cancels without sending feedback, including changes saved earlier in that review
-
-Switching OMP conversations cancels a pending review and closes its pane; delayed feedback is not sent to another conversation. On normal exit, OMP waits for review cleanup within its shutdown deadline. The reviewer leaves the original file untouched. The agent treats `!!` annotations as feedback, not draft text. Presentation and approval policy lives in [the always-on communication rule](rules/communication.md).
+See [progress and draft review](rules/communication.md) and [decisions and approvals](rules/authorization.md) for the workflow.
 
 ## Local host patches
 
